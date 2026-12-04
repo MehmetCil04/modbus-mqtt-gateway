@@ -4,6 +4,14 @@ ESP32 tabanlı, RS485 üzerinden Modbus RTU sensör/sayaç okuyup MQTT ile bulut
 InfluxDB + Grafana üzerinde canlı görselleştiren endüstriyel IoT gateway. Yapılandırma
 tarayıcıdan yapılır, firmware OTA ile güncellenir.
 
+> **English summary.** An ESP32-based industrial IoT gateway that reads Modbus RTU energy meters
+> and sensors over RS485, publishes the readings as JSON over MQTT, and visualizes them live in
+> InfluxDB + Grafana. The firmware (C++, FreeRTOS) offers browser-based configuration and OTA updates.
+> No hardware is needed to try it: `cd cloud && docker compose up -d --build` starts the full
+> pipeline (Mosquitto, Telegraf, InfluxDB, Grafana plus Python Modbus slave and gateway simulators),
+> and the real firmware also runs on a virtual ESP32 in Wokwi with a custom Modbus chip compiled to
+> WebAssembly — [live demo](https://wokwi.com/projects/466439603334596609).
+
 ![Grafana dashboard](docs/grafana-dashboard.png)
 *Canlı dashboard: aynı anda iki bağımsız cihazdan (Python tam stack + Wokwi sanal ESP32) gerilim, akım, güç ve sıcaklık zaman serileri. "Aktif Cihazlar: 2" — Telegraf, hem yerel Mosquitto broker'ı hem de public `test.mosquitto.org`'u dinler.*
 
