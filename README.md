@@ -10,7 +10,10 @@ tarayıcıdan yapılır, firmware OTA ile güncellenir.
 > No hardware is needed to try it: `cd cloud && docker compose up -d --build` starts the full
 > pipeline (Mosquitto, Telegraf, InfluxDB, Grafana plus Python Modbus slave and gateway simulators),
 > and the real firmware also runs on a virtual ESP32 in Wokwi with a custom Modbus chip compiled to
-> WebAssembly — [live demo](https://wokwi.com/projects/466439603334596609).
+> WebAssembly — [live demo](https://wokwi.com/projects/466439603334596609). The same stack also runs
+> an **edge-AI anomaly detector**: a Python twin of the TinyML firmware from
+> [esp32-edge-ai-predictive-maintenance](https://github.com/MehmetCil04/esp32-edge-ai-predictive-maintenance)
+> runs an int8 autoencoder on motor current and streams its anomaly score to the same Grafana dashboard.
 
 ![Grafana dashboard](docs/grafana-dashboard.png)
 *Canlı dashboard: aynı anda iki bağımsız cihazdan (Python tam stack + Wokwi sanal ESP32) gerilim, akım, güç ve sıcaklık zaman serileri. "Aktif Cihazlar: 2" — Telegraf, hem yerel Mosquitto broker'ı hem de public `test.mosquitto.org`'u dinler.*
@@ -51,7 +54,7 @@ cd cloud
 docker compose up -d --build
 ```
 
-Bu komut **6 servisi** ayağa kaldırır:
+Bu komut **7 servisi** ayağa kaldırır:
 
 | Servis | Açıklama |
 |---|---|
@@ -61,6 +64,7 @@ Bu komut **6 servisi** ayağa kaldırır:
 | `grafana` | Canlı dashboard |
 | `modbus-slave` | **Sahte Modbus TCP sayaç** (V/A/W/°C) — Python |
 | `gateway-sim` | **ESP32 firmware'inin yazılım eşi** — Python, gerçek Modbus + MQTT konuşur |
+| `edge-ai-sim` | **Edge AI cihaz ikizi** — [esp32-edge-ai-predictive-maintenance](https://github.com/MehmetCil04/esp32-edge-ai-predictive-maintenance) reposundaki int8 autoencoder'ı motor akımı üzerinde çalıştırır, anomali skorunu `edge/<cihaz>/anomaly` konusuna basar |
 
 Ardından:
 
@@ -69,6 +73,21 @@ Ardından:
 - **MQTT broker:** `localhost:1883`
 
 20-30 saniye içinde dashboard'da V/A/W/°C için canlı çizgi grafikleri görmelisiniz.
+
+### Edge AI: cihaz üstü anomali skoru
+
+Dashboard'un alt satırı TinyML tarafını gösterir: skor (log ölçek) ve kırmızı kesikli eşik çizgisi,
+NORMAL / ANOMALİ durumu ve o an enjekte edilen arıza. `edge-ai-sim` varsayılan olarak 60 sn normal,
+ardından 30 sn'lik `bearing`, `overload`, `imbalance`, `spikes` arızaları arasında döner
+(`FAULT_CYCLE: "1"`). Arızayı elle vermek için `FAULT_CYCLE: "0"` yapıp:
+
+```bash
+docker exec gw-mosquitto mosquitto_pub -t edge/edge-sim/cmd/fault -m bearing
+docker exec gw-mosquitto mosquitto_pub -t edge/edge-sim/cmd/fault -m none
+```
+
+Servis imajı GitHub'daki repodan derlenir. Yerel bir klonla denemek için:
+`EDGE_AI_CONTEXT=../../esp32-edge-ai-predictive-maintenance docker compose up -d --build`.
 
 ## Üç Çalıştırma Yöntemi
 

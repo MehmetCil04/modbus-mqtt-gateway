@@ -102,6 +102,35 @@
           "query": "from(bucket:\"telemetry\") |> range(start: -5m) |> filter(fn:(r) => r._measurement == \"gateway\" and r._field == \"value\") |> keep(columns:[\"device\"]) |> group() |> distinct(column:\"device\") |> count()"
         }
       ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Edge AI anomali skoru (int8 autoencoder)",
+      "gridPos": {"h": 8, "w": 16, "x": 0, "y": 22},
+      "datasource": {"type": "influxdb", "uid": "InfluxDB"},
+      "targets": [{"refId": "A", "query": "from(bucket:\"telemetry\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn:(r) => r._measurement == \"edge_ai\" and r._field == \"score\") |> group(columns: [\"_field\", \"device\"]) |> map(fn: (r) => ({r with _field: \"skor\"}))"}, {"refId": "B", "query": "from(bucket:\"telemetry\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn:(r) => r._measurement == \"edge_ai\" and r._field == \"threshold\") |> group(columns: [\"_field\", \"device\"]) |> map(fn: (r) => ({r with _field: \"eşik\"}))"}],
+      "fieldConfig": {"defaults": {"unit": "none", "custom": {"scaleDistribution": {"type": "log", "log": 10}}}, "overrides": [{"matcher": {"id": "byFrameRefID", "options": "B"}, "properties": [{"id": "color", "value": {"mode": "fixed", "fixedColor": "red"}}, {"id": "custom.lineStyle", "value": {"fill": "dash", "dash": [10, 10]}}]}]}
+    },
+    {
+      "id": 9,
+      "type": "stat",
+      "title": "Edge AI durum",
+      "gridPos": {"h": 4, "w": 8, "x": 16, "y": 22},
+      "datasource": {"type": "influxdb", "uid": "InfluxDB"},
+      "targets": [{"refId": "A", "query": "from(bucket:\"telemetry\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn:(r) => r._measurement == \"edge_ai\" and r._field == \"anomaly\") |> group(columns: [\"device\"]) |> last()"}],
+      "options": {"colorMode": "background", "graphMode": "none", "reduceOptions": {"calcs": ["lastNotNull"]}},
+      "fieldConfig": {"defaults": {"mappings": [{"type": "value", "options": {"0": {"text": "NORMAL", "color": "green"}, "1": {"text": "ANOMALİ", "color": "red"}}}], "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": null}, {"color": "red", "value": 1}]}}, "overrides": []}
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Enjekte edilen arıza",
+      "gridPos": {"h": 4, "w": 8, "x": 16, "y": 26},
+      "datasource": {"type": "influxdb", "uid": "InfluxDB"},
+      "targets": [{"refId": "A", "query": "from(bucket:\"telemetry\") |> range(start: v.timeRangeStart, stop: v.timeRangeStop) |> filter(fn:(r) => r._measurement == \"edge_ai\" and r._field == \"anomaly\") |> group(columns: [\"device\"]) |> last() |> map(fn: (r) => ({_time: r._time, _value: r.fault}))"}],
+      "options": {"colorMode": "none", "graphMode": "none", "textMode": "value", "reduceOptions": {"calcs": ["lastNotNull"], "fields": "/.*/"}},
+      "fieldConfig": {"defaults": {}, "overrides": []}
     }
   ]
 }
