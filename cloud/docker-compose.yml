@@ -82,6 +82,31 @@ services:
       - mosquitto
     restart: unless-stopped
 
+  # ── Edge AI: on-device anomaly score ──────────────────────────────────
+  # Python twin of the ESP32 TinyML firmware from
+  # https://github.com/MehmetCil04/esp32-edge-ai-predictive-maintenance
+  # It runs the same int8 autoencoder on motor-current windows and publishes
+  # edge/<device>/anomaly. FAULT_CYCLE=1 walks through normal and four fault
+  # modes so the Grafana panel moves on its own; set it to "0" and inject a
+  # fault by hand with:
+  #   docker exec gw-mosquitto mosquitto_pub -t edge/edge-sim/cmd/fault -m bearing
+  # Build from a local clone instead: EDGE_AI_CONTEXT=../../esp32-edge-ai-predictive-maintenance
+
+  edge-ai-sim:
+    build:
+      context: ${EDGE_AI_CONTEXT:-https://github.com/MehmetCil04/esp32-edge-ai-predictive-maintenance.git#main}
+      dockerfile: edge-sim/Dockerfile
+    container_name: gw-edge-ai
+    environment:
+      MQTT_HOST: mosquitto
+      MQTT_PORT: "1883"
+      DEVICE_ID: edge-sim
+      TOPIC_PREFIX: edge
+      FAULT_CYCLE: "1"
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+
 volumes:
   mosquitto_data:
   mosquitto_log:
