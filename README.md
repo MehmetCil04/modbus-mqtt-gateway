@@ -76,6 +76,8 @@ Ardından:
 
 ### Edge AI: cihaz üstü anomali skoru
 
+![Edge AI paneli](docs/grafana-edge-ai.png)
+
 Dashboard'un alt satırı TinyML tarafını gösterir: skor (log ölçek) ve kırmızı kesikli eşik çizgisi,
 NORMAL / ANOMALİ durumu ve o an enjekte edilen arıza. `edge-ai-sim` varsayılan olarak 60 sn normal,
 ardından 30 sn'lik `bearing`, `overload`, `imbalance`, `spikes` arızaları arasında döner
