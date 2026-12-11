@@ -35,7 +35,7 @@ tarayıcıdan yapılır, firmware OTA ile güncellenir.
 ```
 
 İki bağımsız simülasyon hattı **aynı Grafana dashboard'unda** birleşir.
-Telegraf hem yerel broker'ı hem de public `test.mosquitto.org`'u dinler.
+Telegraf yerel broker'ı, ayrı bir Telegraf konteyneri (`telegraf-wokwi`) public `test.mosquitto.org`'u dinler; public broker'a ulaşılamazsa yalnız o konteyner yeniden dener, yerel veri akmaya devam eder.
 
 Donanım hâlâ yolda mı? Sorun değil — proje **iki farklı donanımsız test modu** ile birlikte gelir.
 
@@ -54,12 +54,13 @@ cd cloud
 docker compose up -d --build
 ```
 
-Bu komut **7 servisi** ayağa kaldırır:
+Bu komut **8 servisi** ayağa kaldırır:
 
 | Servis | Açıklama |
 |---|---|
 | `mosquitto` | MQTT broker |
-| `telegraf` | MQTT → InfluxDB köprüsü |
+| `telegraf` | MQTT → InfluxDB köprüsü (yerel broker) |
+| `telegraf-wokwi` | Public `test.mosquitto.org` → InfluxDB (Wokwi cihazı); ayrı konteyner, ulaşılamazsa yalnız kendisi yeniden dener |
 | `influxdb` | Zaman serisi veritabanı |
 | `grafana` | Canlı dashboard |
 | `modbus-slave` | **Sahte Modbus TCP sayaç** (V/A/W/°C) — Python |
@@ -231,7 +232,7 @@ modbus-mqtt-gateway/
 │   └── Dockerfile
 ├── cloud/                       Docker Compose bulut yığını
 │   ├── docker-compose.yml       6 servis: broker + telegraf + InfluxDB + Grafana + simülatörler
-│   ├── mosquitto.conf / telegraf.conf
+│   ├── mosquitto.conf / telegraf.conf / telegraf-wokwi.conf
 │   └── grafana-provisioning/    Datasource + dashboard otomatik provisioning
 └── docs/                        Mimari notları ve ekran görüntüleri
 ```
